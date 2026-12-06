@@ -4,7 +4,8 @@ import { pool } from '../src/db.js';
 
 const migrations = [
   ['001_customers_and_deposits', new URL('../sql/001_customers_and_deposits.sql', import.meta.url)],
-  ['002_operational_modules', new URL('../sql/002_operational_modules.sql', import.meta.url)]
+  ['002_operational_modules', new URL('../sql/002_operational_modules.sql', import.meta.url)],
+  ['003_public_article_engagement', new URL('../sql/003_public_article_engagement.sql', import.meta.url)]
 ];
 
 function splitStatements(sql) {

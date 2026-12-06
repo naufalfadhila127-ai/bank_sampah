@@ -1,12 +1,24 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
+import { createHash, randomBytes } from 'node:crypto';
 import ExcelJS from 'exceljs';
+import rateLimit from 'express-rate-limit';
 import PDFDocument from 'pdfkit';
+import { config } from '../config.js';
 import { pool } from '../db.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { buildReport } from '../services/reports.js';
 
 export const contentRouter = Router();
+const VISITOR_COOKIE = 'sibas_visitor';
+const VISITOR_COOKIE_MAX_AGE = 365 * 24 * 60 * 60 * 1000;
+const engagementRateLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 120,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { error: 'Terlalu banyak interaksi artikel. Coba kembali beberapa saat lagi.' }
+});
 
 const asyncRoute = (handler) => (request, response, next) => {
   Promise.resolve(handler(request, response, next)).catch(next);
@@ -36,28 +48,138 @@ function parseBankId(value) {
   return id;
 }
 
-contentRouter.get('/articles', asyncRoute(async (request, response) => {
+function getVisitorHash(request, response) {
+  let token = request.cookies?.[VISITOR_COOKIE];
+  if (typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token)) {
+    token = randomBytes(32).toString('hex');
+    response.cookie(VISITOR_COOKIE, token, {
+      httpOnly: true,
+      secure: config.cookieSecure,
+      sameSite: 'strict',
+      path: '/',
+      maxAge: VISITOR_COOKIE_MAX_AGE
+    });
+  }
+  return createHash('sha256').update(token).digest();
+}
+
+function validArticleId(value) {
+  const id = Number(value);
+  if (!Number.isSafeInteger(id) || id <= 0) throw routeError(400, 'Nomor artikel tidak valid.');
+  return id;
+}
+
+function mapPublicArticle(row) {
+  return {
+    ...row,
+    id: Number(row.id),
+    likes: Number(row.likes),
+    liked: Boolean(row.liked),
+    saved: Boolean(row.saved)
+  };
+}
+
+async function getPublicArticles(visitorHash, { articleId = null, savedOnly = false } = {}) {
+  const clauses = ['article.is_published = 1'];
+  const params = [visitorHash, visitorHash];
+  if (articleId !== null) {
+    clauses.push('article.article_id = ?');
+    params.push(articleId);
+  }
+  if (savedOnly) {
+    clauses.push(`EXISTS (
+      SELECT 1 FROM article_engagements saved_filter
+      WHERE saved_filter.article_id = article.article_id
+        AND saved_filter.visitor_hash = ? AND saved_filter.action = 'save'
+    )`);
+    params.push(visitorHash);
+  }
+
   const [rows] = await pool.query(`
-    SELECT article_id AS id, title, slug, category, summary, content,
-      updated_at AS updatedAt
-    FROM education_articles
-    WHERE is_published = 1
-    ORDER BY updated_at DESC
+    SELECT article.article_id AS id, article.title, article.slug,
+      article.category, article.summary, article.content,
+      article.updated_at AS updatedAt,
+      (SELECT COUNT(*) FROM article_engagements likes
+        WHERE likes.article_id = article.article_id AND likes.action = 'like') AS likes,
+      EXISTS (SELECT 1 FROM article_engagements own_like
+        WHERE own_like.article_id = article.article_id
+          AND own_like.visitor_hash = ? AND own_like.action = 'like') AS liked,
+      EXISTS (SELECT 1 FROM article_engagements own_save
+        WHERE own_save.article_id = article.article_id
+          AND own_save.visitor_hash = ? AND own_save.action = 'save') AS saved
+    FROM education_articles article
+    WHERE ${clauses.join(' AND ')}
+    ORDER BY article.updated_at DESC
     LIMIT 100
-  `);
-  response.json(rows.map((row) => ({ ...row, id: Number(row.id) })));
+  `, params);
+  return rows.map(mapPublicArticle);
+}
+
+async function requirePublishedArticle(articleId) {
+  const [rows] = await pool.query(`
+    SELECT article_id FROM education_articles
+    WHERE article_id = ? AND is_published = 1
+    LIMIT 1
+  `, [articleId]);
+  if (!rows.length) throw routeError(404, 'Artikel tidak ditemukan.');
+}
+
+async function updateArticleEngagement(request, response, action, enabled) {
+  const articleId = validArticleId(request.params.articleId);
+  const visitorHash = getVisitorHash(request, response);
+  await requirePublishedArticle(articleId);
+  if (enabled) {
+    await pool.query(`
+      INSERT IGNORE INTO article_engagements (article_id, visitor_hash, action)
+      VALUES (?, ?, ?)
+    `, [articleId, visitorHash, action]);
+  } else {
+    await pool.query(`
+      DELETE FROM article_engagements
+      WHERE article_id = ? AND visitor_hash = ? AND action = ?
+    `, [articleId, visitorHash, action]);
+  }
+  const [article] = await getPublicArticles(visitorHash, { articleId });
+  response.json(article);
+}
+
+contentRouter.get('/articles/saved', asyncRoute(async (request, response) => {
+  const visitorHash = getVisitorHash(request, response);
+  response.json(await getPublicArticles(visitorHash, { savedOnly: true }));
+}));
+
+contentRouter.get('/articles', asyncRoute(async (request, response) => {
+  const visitorHash = getVisitorHash(request, response);
+  response.json(await getPublicArticles(visitorHash));
 }));
 
 contentRouter.get('/articles/:slug', asyncRoute(async (request, response) => {
+  const visitorHash = getVisitorHash(request, response);
   const [rows] = await pool.query(`
-    SELECT article_id AS id, title, slug, category, summary, content,
-      updated_at AS updatedAt
+    SELECT article_id AS id
     FROM education_articles
     WHERE slug = ? AND is_published = 1
     LIMIT 1
   `, [request.params.slug]);
   if (!rows.length) throw routeError(404, 'Artikel tidak ditemukan.');
-  response.json({ ...rows[0], id: Number(rows[0].id) });
+  const [article] = await getPublicArticles(visitorHash, { articleId: Number(rows[0].id) });
+  response.json(article);
+}));
+
+contentRouter.put('/articles/:articleId/like', engagementRateLimit, asyncRoute(async (request, response) => {
+  await updateArticleEngagement(request, response, 'like', true);
+}));
+
+contentRouter.delete('/articles/:articleId/like', engagementRateLimit, asyncRoute(async (request, response) => {
+  await updateArticleEngagement(request, response, 'like', false);
+}));
+
+contentRouter.put('/articles/:articleId/save', engagementRateLimit, asyncRoute(async (request, response) => {
+  await updateArticleEngagement(request, response, 'save', true);
+}));
+
+contentRouter.delete('/articles/:articleId/save', engagementRateLimit, asyncRoute(async (request, response) => {
+  await updateArticleEngagement(request, response, 'save', false);
 }));
 
 contentRouter.get('/admin/categories', requireAuth, requireRole('admin'), asyncRoute(async (_request, response) => {

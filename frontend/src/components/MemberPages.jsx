@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowDownToLine, ArrowRight, ArrowUpFromLine, Bell, BookOpen, CalendarDays, Check, Clock3, MapPin, Recycle, Wallet } from 'lucide-react';
+import { ArrowDownToLine, ArrowRight, ArrowUpFromLine, Bell, BookOpen, Bookmark, CalendarDays, Check, Clock3, Heart, MapPin, Recycle, Wallet } from 'lucide-react';
 import { apiRequest } from '../api.js';
 import { formatNumber, formatWeight, statusLabel } from '../format.js';
 
@@ -175,7 +175,9 @@ export function SchedulePage({ account, banks }) {
 export function EducationPage() {
   const [articles, setArticles] = useState([]);
   const [selected, setSelected] = useState(null);
+  const [showSavedOnly, setShowSavedOnly] = useState(false);
   const [error, setError] = useState('');
+  const [busyActions, setBusyActions] = useState({});
 
   useEffect(() => {
     apiRequest('/articles')
@@ -183,10 +185,37 @@ export function EducationPage() {
       .catch((loadError) => setError(loadError.message));
   }, []);
 
+  async function toggleEngagement(article, action) {
+    const key = `${article.id}-${action}`;
+    if (busyActions[key]) return;
+    setBusyActions((current) => ({ ...current, [key]: true }));
+    setError('');
+    try {
+      const active = action === 'like' ? article.liked : article.saved;
+      const updated = await apiRequest(`/articles/${article.id}/${action}`, {
+        method: active ? 'DELETE' : 'PUT'
+      });
+      setArticles((current) => current.map((item) => item.id === updated.id ? updated : item));
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setBusyActions((current) => ({ ...current, [key]: false }));
+    }
+  }
+
+  const visibleArticles = showSavedOnly ? articles.filter((article) => article.saved) : articles;
+
   return (
     <section className="panel module-panel">
       <PageIntro eyebrow="BELAJAR BERSAMA" title="Edukasi pengelolaan sampah" description="Langkah sederhana untuk menjaga lingkungan dimulai dari rumah." icon={BookOpen} />
       {error && <div className="error-banner">{error}</div>}
+      <div className="article-filter-bar">
+        <div className="article-filter-tabs" role="group" aria-label="Filter artikel">
+          <button className={!showSavedOnly ? 'article-filter-tab article-filter-tab--active' : 'article-filter-tab'} onClick={() => setShowSavedOnly(false)}>Semua artikel</button>
+          <button className={showSavedOnly ? 'article-filter-tab article-filter-tab--active' : 'article-filter-tab'} onClick={() => setShowSavedOnly(true)}><Bookmark size={13} /> Tersimpan</button>
+        </div>
+        <span className="article-result-count">{showSavedOnly ? visibleArticles.length : articles.length} artikel</span>
+      </div>
       {!articles.length && !error ? (
         <div className="education-starters">
           <article><span>01</span><h3>Pilah dari rumah</h3><p>Siapkan wadah terpisah untuk sampah organik, anorganik, dan residu. Pastikan sampah daur ulang kering dan bersih.</p></article>
@@ -195,17 +224,43 @@ export function EducationPage() {
         </div>
       ) : (
         <div className="article-grid">
-          {articles.map((article) => (
+          {visibleArticles.map((article) => (
             <article className="article-card" key={article.id}>
               <span className="article-category">{article.category}</span>
               <h3>{article.title}</h3>
               <p>{article.summary}</p>
+              <div className="article-engagement">
+                <button
+                  type="button"
+                  className={`article-engagement-button ${article.liked ? 'article-engagement-button--liked' : ''}`}
+                  aria-label={article.liked ? `Batal suka ${article.title}` : `Sukai ${article.title}`}
+                  aria-pressed={article.liked}
+                  disabled={Boolean(busyActions[`${article.id}-like`])}
+                  onClick={() => toggleEngagement(article, 'like')}
+                >
+                  <Heart size={15} fill={article.liked ? 'currentColor' : 'none'} />
+                  <span>{article.liked ? 'Disukai' : 'Suka'}</span>
+                  <span className="article-like-count">{formatNumber(article.likes)}</span>
+                </button>
+                <button
+                  type="button"
+                  className={`article-engagement-button ${article.saved ? 'article-engagement-button--saved' : ''}`}
+                  aria-label={article.saved ? `Hapus ${article.title} dari tersimpan` : `Simpan ${article.title}`}
+                  aria-pressed={article.saved}
+                  disabled={Boolean(busyActions[`${article.id}-save`])}
+                  onClick={() => toggleEngagement(article, 'save')}
+                >
+                  <Bookmark size={15} fill={article.saved ? 'currentColor' : 'none'} />
+                  <span>{article.saved ? 'Tersimpan' : 'Simpan'}</span>
+                </button>
+              </div>
               <button className="text-button" onClick={() => setSelected(selected?.id === article.id ? null : article)}>
                 {selected?.id === article.id ? 'Tutup artikel' : 'Baca artikel'} <ArrowRight size={14} />
               </button>
               {selected?.id === article.id && <div className="article-content">{article.content}</div>}
             </article>
           ))}
+          {!visibleArticles.length && <div className="module-empty">{showSavedOnly ? 'Belum ada artikel tersimpan di browser ini.' : 'Belum ada artikel.'}</div>}
         </div>
       )}
       <div className="education-footer"><BookOpen size={15} /> Artikel lingkungan dikelola oleh administrator SIBAS.</div>

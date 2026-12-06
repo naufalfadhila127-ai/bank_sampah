@@ -55,6 +55,7 @@ Buka `http://localhost:5173`. Jika API tidak berada di port default, ubah `VITE_
 - **Dashboard dan peta:** total setoran terkonfirmasi, bank sampah, nasabah, transaksi, grafik bulanan, peta lokasi, pencarian terdekat, filter wilayah/jenis/status, petunjuk arah, dan perkiraan radius jangkauan.
 - Peta bank sampah dan TPS3R beserta alamat, jenis, status, kontak (jika tersedia), dan tautan petunjuk arah Google Maps.
 - **Nasabah:** registrasi/login, pilihan bank layanan, saldo dan mutasi, cetak bukti setoran, pengajuan penarikan, permintaan penjemputan, jadwal dan pengingat dalam aplikasi, serta edukasi.
+- **Interaksi artikel publik:** siapa saja dapat menyukai/membatalkan suka dan menyimpan/menghapus simpanan artikel edukasi. Jumlah suka terlihat bersama, sedangkan artikel tersimpan dan status suka tersimpan per browser tanpa perlu login.
 - **Operator:** pengelolaan profil dan lokasi bank, nasabah, harga/kebijakan kategori, setoran dan konfirmasi transaksi, jadwal, penjemputan, penarikan, koreksi saldo yang tercatat, serta laporan.
 - **Admin:** bootstrap akun awal, pembuatan/penugasan operator, pengelolaan akun, verifikasi dan pembaruan bank/lokasi, kategori sampah, artikel edukasi, serta laporan seluruh sistem.
 - **Laporan:** ringkasan berdasarkan jenis, bulan, dan lokasi; ekspor PDF dan Excel.

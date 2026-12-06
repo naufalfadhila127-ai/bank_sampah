@@ -468,6 +468,19 @@ a { color: inherit; }
 .article-category { align-self: flex-start; padding: 4px 6px; border-radius: 5px; color: #4d8658; background: #eff7ef; font-size: 8px; }
 .article-card .text-button { align-self: flex-start; margin-top: auto; }
 .article-content { margin-top: 12px; padding-top: 11px; border-top: 1px solid #edf1ed; color: #637168; font-size: 9px; line-height: 1.7; white-space: pre-wrap; }
+.article-filter-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 15px 0 12px; padding-bottom: 10px; border-bottom: 1px solid #edf1ed; }
+.article-filter-tabs { display: flex; align-items: center; gap: 5px; }
+.article-filter-tab { display: inline-flex; align-items: center; gap: 6px; padding: 7px 9px; border: 0; border-radius: 7px; color: #7d8980; background: transparent; font-size: 9px; }
+.article-filter-tab:hover, .article-filter-tab--active { color: #397f4c; background: #eef6ed; }
+.article-result-count { color: #96a098; font-size: 8px; }
+.article-engagement { display: flex; align-items: center; gap: 7px; margin: 0 0 11px; }
+.article-engagement-button { min-height: 29px; display: inline-flex; align-items: center; gap: 5px; padding: 5px 8px; border: 1px solid #e8eee7; border-radius: 7px; color: #758279; background: #fff; font-size: 8px; }
+.article-engagement-button:hover:not(:disabled) { border-color: #c9dec9; color: #438751; background: #f7fbf6; }
+.article-engagement-button--liked { border-color: #f0d7d4; color: #bd5f59; background: #fff8f7; }
+.article-engagement-button--liked:hover:not(:disabled) { border-color: #ebc2bd; color: #ac4f49; background: #fff3f1; }
+.article-engagement-button--saved { border-color: #d7e8d8; color: #397f4c; background: #f4faf3; }
+.article-engagement-button:disabled { opacity: .58; cursor: wait; }
+.article-like-count { min-width: 13px; padding-left: 4px; border-left: 1px solid currentColor; text-align: center; font-variant-numeric: tabular-nums; }
 .education-footer { margin-top: 15px; border-top: 1px solid #eff2ef; }
 .wallet-summary-grid { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 12px; margin-bottom: 14px; }
 .wallet-highlight, .wallet-total-card { min-height: 120px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 6px; padding: 16px; border: 1px solid #e9eee8; border-radius: 12px; background: #fff; }

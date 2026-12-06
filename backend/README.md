@@ -10,13 +10,14 @@ API Express/MySQL untuk aplikasi React SIBAS. Frontend dan backend berjalan di a
 4. Buat admin pertama dengan mengisi `BOOTSTRAP_ADMIN_EMAIL` dan `BOOTSTRAP_ADMIN_PASSWORD` (minimal 12 karakter), lalu jalankan `npm run db:bootstrap-admin`. Bootstrap menolak email yang sudah ada dan tidak mengubah akun yang ada.
 5. Hapus kata sandi bootstrap dari `.env`, lalu jalankan API dengan `npm run dev`. API tersedia di `http://localhost:4000`.
 
-Dump SQL awal berisi data lokasi, tetapi tidak berisi riwayat setoran nasabah. Migrasi menambah tabel akun, kategori/layanan, saldo dan mutasi, penarikan, jadwal, penjemputan, notifikasi, serta artikel tanpa membuat transaksi palsu. Migrasi aman dijalankan kembali.
+Dump SQL awal berisi data lokasi, tetapi tidak berisi riwayat setoran nasabah. Migrasi menambah tabel akun, kategori/layanan, saldo dan mutasi, penarikan, jadwal, penjemputan, notifikasi, artikel, dan interaksi artikel publik tanpa membuat transaksi palsu. Migrasi aman dijalankan kembali.
 
 ## Peran
 
 - **Nasabah:** daftar dan masuk; melihat jadwal, harga layanan, saldo, mutasi, notifikasi; mengajukan penarikan dan penjemputan.
 - **Operator:** mengelola profil bank, nasabah, harga layanan, setoran, jadwal, penjemputan, penarikan dan laporan sesuai bank yang ditugaskan.
 - **Admin:** membuat/menugaskan operator, mengelola akun dan lokasi bank, kategori, artikel edukasi, serta laporan keseluruhan.
+- **Publik:** endpoint artikel mendukung suka/batal suka dan simpan/hapus simpan tanpa login. Identitas visitor memakai cookie anonim HttpOnly; jumlah suka terlihat lintas visitor, dan daftar simpanan bersifat per browser.
 
 Setoran menambah saldo hanya setelah dikonfirmasi. Penarikan mengurangi saldo hanya setelah disetujui. Koreksi saldo disimpan sebagai entri audit pada buku mutasi.
 

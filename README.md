@@ -50,6 +50,12 @@ npm run dev
 
 Buka `http://localhost:5173`. Jika API tidak berada di port default, ubah `VITE_API_URL` di `frontend\.env`.
 
+### Mulai dengan sekali klik di Windows
+
+Setelah instalasi dependency, konfigurasi `.env`, dan MySQL Laragon aktif, jalankan `start-sibas.bat` dari folder proyek. Script memulai API dan web jika belum berjalan, memeriksa keduanya, lalu membuka `http://localhost:5173` di browser. Jendela server berjalan terpisah dan harus tetap terbuka selama aplikasi digunakan.
+
+Browser tidak dapat menjalankan server hanya dengan membuka alamat localhost. Untuk penggunaan setelah komputer dinyalakan ulang, MySQL dan server aplikasi tetap perlu aktif; `start-sibas.bat` menyediakan cara sekali klik tanpa mengetik perintah `cd` dan `npm run dev`.
+
 ## Fitur
 
 - **Dashboard dan peta:** total setoran terkonfirmasi, bank sampah, nasabah, transaksi, grafik bulanan, peta lokasi, pencarian terdekat, filter wilayah/jenis/status, petunjuk arah, dan perkiraan radius jangkauan.
